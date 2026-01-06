@@ -67,6 +67,10 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async setUserAdmin(userId: string): Promise<void> {
+    await db.update(users).set({ role: "admin" }).where(eq(users.id, userId));
+  }
+
   // Command operations
   async getCommands(userId: string): Promise<Command[]> {
     return await db

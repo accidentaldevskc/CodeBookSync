@@ -83,6 +83,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/admin/make-me-admin', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.setUserAdmin(userId);
+      res.json({ message: "You are now an admin" });
+    } catch (error) {
+      console.error("Error making admin:", error);
+      res.status(500).json({ message: "Failed to set admin role" });
+    }
+  });
+
   // Command routes
   app.get("/api/commands", requireAuth, async (req: any, res) => {
     try {

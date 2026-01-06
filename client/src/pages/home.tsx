@@ -1,4 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Code, Plus, Search, Star } from "lucide-react";
@@ -8,6 +11,19 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const adminMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/admin/make-me-admin");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "Admin enabled", description: "You now have admin privileges." });
+    },
+  });
+
   const { data: commands, isLoading } = useQuery<Command[]>({
     queryKey: ["/api/commands"],
   });
@@ -25,9 +41,20 @@ export default function Home() {
 
   return (
     <div className="p-6 space-y-8">
-      <div>
-        <h1 className="text-3xl font-semibold mb-2">Dashboard</h1>
-        <p className="text-muted-foreground">Welcome to your code command library</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold mb-2">Dashboard</h1>
+          <p className="text-muted-foreground">Welcome to your code command library</p>
+        </div>
+        {user?.role === 'admin' ? (
+          <div className="bg-primary/10 text-primary px-4 py-2 rounded-md border border-primary/20">
+            <p className="text-sm font-medium">Admin View: No processing fees active</p>
+          </div>
+        ) : (
+          <Button onClick={() => adminMutation.mutate()} disabled={adminMutation.isPending} data-testid="button-enable-admin">
+            {adminMutation.isPending ? "Enabling..." : "Enable Admin Mode"}
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
